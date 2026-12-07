@@ -1,11 +1,12 @@
-# GSM-BASED-REMOTE-PLANT-MONITORING-AND-PUMP-CONTROL-SYSTEM-USING-LPC2129
-The Smart Irrigation System Using GSM is an embedded system designed to monitor soil moisture and control a water pump remotely using SMS messages. The project uses an LPC2129 microcontroller as the main control unit, a soil moisture sensor to detect the moisture level of the soil, a SIM800C GSM module for communication, a 16×2 LCD to display system status, and an L293D motor driver to control the water pump.
-The system allows the user to check the soil condition by sending an SMS containing the command “status” to the GSM module. The microcontroller reads the soil moisture sensor and determines whether the soil is wet or dry. The result is displayed on the LCD and sent back to the user's mobile phone through an SMS reply.
-When the user receives a message indicating that the soil is dry, they can send the command “pump on” to start the water pump. The LPC2129 processes the command and activates the motor driver, which switches on the pump. The pump runs for 10 minutes and then automatically switches off. The LCD displays the pump status, and the GSM module sends confirmation messages to the user.
+# Bluetooth-Based Automatic Plant Watering and Soil Moisture Alert System Using LPC2129
+
+Abstract
+
+Irregular watering is a common cause of poor plant growth and water wastage. This project presents a low-cost automatic plant watering and soil moisture alert system using the LPC2129 ARM7 microcontroller. A soil moisture sensor continuously monitors the water content of the soil, and its analog output is converted to digital form by the on-chip ADC. The microcontroller compares this value with a preset threshold. When the soil is dry, it switches on a water pump through a relay driver, and it switches the pump off once sufficient moisture is reached. A Bluetooth module (HC-05), interfaced through UART, sends moisture status and pump alerts to the user's smartphone within short range. An LCD displays the real-time moisture level and pump status. The system reduces manual effort, conserves water and helps maintain healthy plant growth. It is suitable for home gardens, nurseries and small greenhouses, and can be extended with temperature and humidity sensors or IoT connectivity for remote monitoring.
 # Components Used 
 LPC2129 Microcontroller
 
-SIM800C GSM Module
+HC-05 Bluetooth Module
 
 Soil Moisture Sensor
 
