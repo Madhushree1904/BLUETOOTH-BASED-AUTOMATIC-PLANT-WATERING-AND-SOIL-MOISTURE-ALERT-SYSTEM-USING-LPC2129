@@ -1,173 +1,136 @@
-#include <lpc21xx.h>
-
-#include <string.h>
-
+#include <LPC21XX.H>
 
 #include "delay_header.h"
-
 #include "uart_header.h"
-
-#include "gsm_header.h"
-
+#include "bluetooth_header.h"
 #include "lcdheader.h"
-
 #include "Motor.h"
 
-#include "Motor.c"
+/* -------- PIN DEFINITIONS -------- */
 
+#define GREEN_LED   (1 << 6)
+#define RED_LED     (1 << 7)
+#define BUZZER      (1 << 17)
+#define SENSOR      (1 << 3)
 
-#define SOIL_SENSOR  2
+/* -------- GLOBAL VARIABLES -------- */
 
+unsigned char buffer[100];
 
-char received_msg[100];
+volatile unsigned int index = 0;
+volatile unsigned int status = 0;
+volatile unsigned char overflow = 0;
 
+unsigned int soil_status = 0;
+unsigned int previous_status = 2;
 
-int soil_sensor_read(void)
+/* -------- MAIN FUNCTION -------- */
 
+int main(void)
 {
+    /* CLOCK CONFIGURATION */
 
-    if((IOPIN0 &(1U<<SOIL_SENSOR)) == 0)
+    VPBDIV = 0x00;
 
-        return 0;       // wet
+    /* GPIO CONFIGURATION */
 
-    else
+    PINSEL0 = (PINSEL0 & ~0x0FFFFFFF) | 0x05;
+    PINSEL1 &= ~(3 << 2);
 
-        return 1;       // dry
+    IODIR0 |= GREEN_LED | RED_LED |
+              BUZZER | MOTOR1 |
+              LCD_DATA | RS | EN;
 
-}
+    IODIR0 &= ~SENSOR;
 
+    IOCLR0 = GREEN_LED | RED_LED | BUZZER;
 
-int main()
+    motor_off();
 
-{
+    /* UART INITIALIZATION */
 
-    int soil_status;
+    uart_init();
 
+    /* UART INTERRUPT CONFIGURATION */
 
-    /* Soil sensor as input */
+    VICIntEnClr = (1 << 6);
+    VICIntSelect &= ~(1 << 6);
 
-    IODIR0 &= ~(1U << SOIL_SENSOR);
+    VICVectAddr0 = (unsigned long)isr;
+    VICVectCntl0 = (1 << 5) | 6;
 
+    U0IER = 0x01;
 
-    /* Motor pins as output */
+    VICIntEnable = (1 << 6);
 
-    IODIR0 |= MOTOR_IN | MOTOR_OUT;
+    /* LCD INITIALIZATION */
 
+    lcd_init();
 
-    MOTOR_OFF();
+    lcd_display("BLUETOOTH PLANT",
+                "WATERING SYSTEM");
 
+    delay_sec(2);
 
-    /* UART initialization */
-
-    UART0_CONFIG();
-
-
-    /* GSM initialization */
-
-    GSM_CONFIG();
-
-
-    /* LCD initialization */
-
-    LCD_INITIALIZATION();
-
-
-    LCD_COMMAND(0x01);
-
-    LCD_COMMAND(0x80);
-
-    LCD_STR("SMART IRRIGATION");
-
-
-    delay_milliseconds(1000);
-
+    /* MAIN LOOP */
 
     while(1)
-
     {
+        /* READ SOIL SENSOR */
 
-        /*
+        if((IOPIN0 & SENSOR) == 0)
+            soil_status = 1;
+        else
+            soil_status = 0;
 
-           Wait for SMS from user.
+        /* BLUETOOTH STATUS COMMAND */
 
-           SMS format expected:
-
-           *status#
-
-        */
-
-
-        GSM_RECEIVE_SMS(received_msg);
-
-
-        LCD_COMMAND(0x01);
-
-        LCD_COMMAND(0x80);
-
-        LCD_STR("MSG RECEIVED");
-
-
-        delay_milliseconds(1000);
-
-
-       
-
-        if(strcmp(received_msg, "status") == 0)
-
+        if(status == 1)
         {
+            status = 0;
 
-            soil_status = soil_sensor_read();
+            if(soil_status == 1)
+                uart_string("SOIL WET, MOTOR OFF\r\n");
+            else
+                uart_string("SOIL DRY, MOTOR ON\r\n");
+        }
 
+        /* CHECK SOIL CONDITION */
 
-            if(soil_status==1)
+        if(soil_status != previous_status)
+        {
+            previous_status = soil_status;
 
+            if(soil_status == 1)
             {
+                /* SOIL WET */
 
-                /* Soil is dry */
+                motor_off();
 
+                IOCLR0 = BUZZER | RED_LED;
+                IOSET0 = GREEN_LED;
 
-                LCD_COMMAND(0x01);
+                lcd_display("SOIL WET,",
+                            "MOTOR OFF");
 
-                LCD_COMMAND(0x80);
+                uart_string("SOIL WET, MOTOR OFF\r\n");
+            }
+            else
+            {
+                /* SOIL DRY */
 
-                LCD_STR("SOIL IS DRY");
+                motor_on();
 
+                IOSET0 = BUZZER | RED_LED;
+                IOCLR0 = GREEN_LED;
 
-                GSM_SEND_MSG("DRY");
-			 }
-			 else
-			 {
+                lcd_display("SOIL DRY,",
+                            "MOTOR ON");
 
-				LCD_COMMAND(0x01);
+                uart_string("SOIL DRY, MOTOR ON\r\n");
+            }
+        }
 
-                LCD_COMMAND(0x80);
-
-                LCD_STR("SOIL IS WET");
-
-
-                GSM_SEND_MSG("WET");
-             }
-			 } 
-		else if(strcmp(received_msg,"pump on")==0)
-		{
-		MOTOR_ON();
-		 	LCD_COMMAND(0x01);
-
-            LCD_COMMAND(0x80);
-
-            LCD_STR("PUMP ON");
-            GSM_SEND_MSG("PUMP ON");
-			delay_seconds(60);
-			MOTOR_OFF();
-			LCD_COMMAND(0x01);
-
-            LCD_COMMAND(0x80);
-
-            LCD_STR("PUMP OFF");
-            GSM_SEND_MSG("PUMP OFF");
-                
-		 }
-	 }
-  }      
-
-		      
+        delay_ms(25);
+    }
+}
