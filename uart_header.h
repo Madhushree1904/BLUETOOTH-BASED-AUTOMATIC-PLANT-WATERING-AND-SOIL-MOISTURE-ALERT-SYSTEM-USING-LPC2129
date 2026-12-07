@@ -1,77 +1,40 @@
-#ifndef __UART_HEADER_H__
+#ifndef UART_HEADER_H
+#define UART_HEADER_H
 
-#define __UART_HEADER_H__
+#include <LPC21XX.H>
 
+void uart_init(void);
+void uart_tx(unsigned char data);
+void uart_string(unsigned char *str);
 
-#include <lpc21xx.h>
-
-
-void UART0_CONFIG(void);
-
-void UART0_TX(unsigned char);
-
-unsigned char UART0_RX(void);
-
-void UART0_STR(  char *);
-
-
-void UART0_CONFIG(void)
-
+void uart_init(void)
 {
-
-    PINSEL0 = 0x05;
-
+    PINSEL0 = (PINSEL0 & ~0x0F) | 0x05;
 
     U0LCR = 0x83;
 
-    U0DLL = 97;
-
+    U0DLL = 98;
     U0DLM = 0;
 
     U0LCR = 0x03;
 
+    U0FCR = 0x07;
 }
 
-
-void UART0_TX(unsigned char d)
-
+void uart_tx(unsigned char data)
 {
+    while((U0LSR & 0x20) == 0);
 
-    while((U0LSR & (1 << 5)) == 0);
-
-
-    U0THR = d;
-
+    U0THR = data;
 }
 
-
-unsigned char UART0_RX(void)
-
+void uart_string(unsigned char *str)
 {
-
-    while((U0LSR & (1 << 0)) == 0);
-
-
-    return U0RBR;
-
+    while(*str != '\0')
+        uart_tx(*str++);
 }
-
-
-void UART0_STR( char *s)
-
-{
-
-    while(*s)
-
-    {
-
-        UART0_TX(*s++);
-
-    }
-
-}
-
 
 #endif
+
 
 
