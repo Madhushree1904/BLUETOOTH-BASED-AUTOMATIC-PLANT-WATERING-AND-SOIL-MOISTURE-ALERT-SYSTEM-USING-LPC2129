@@ -1,16 +1,9 @@
-#ifndef __MOTOR_H__
+#ifndef MOTOR_H
+#define MOTOR_H
 
-#define __MOTOR_H__
+#define MOTOR1 (1 << 5)
 
-
-#define MOTOR_IN   (1 << 8)
-
-#define MOTOR_OUT  (1 << 9)
-
-
-void MOTOR_ON(void);
-
-void MOTOR_OFF(void);
-
+void motor_on(void);
+void motor_off(void);
 
 #endif
