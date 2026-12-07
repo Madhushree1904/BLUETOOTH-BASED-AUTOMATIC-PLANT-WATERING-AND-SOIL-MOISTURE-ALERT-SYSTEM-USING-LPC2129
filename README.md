@@ -16,5 +16,5 @@ L293D Motor Driver
 
 DC Motor
 
-LM393
+Buzzer
 
