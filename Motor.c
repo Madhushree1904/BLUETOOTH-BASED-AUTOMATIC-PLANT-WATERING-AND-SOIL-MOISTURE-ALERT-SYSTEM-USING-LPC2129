@@ -1,25 +1,12 @@
-#include <lpc21xx.h>
-
+#include <LPC21XX.H>
 #include "Motor.h"
 
-
-void MOTOR_ON(void)
-
+void motor_on(void)
 {
-
-    IOSET0 = MOTOR_IN;
-
-    IOCLR0 = MOTOR_OUT;
-
+    IOSET0 = MOTOR1;
 }
 
-
-void MOTOR_OFF(void)
-
+void motor_off(void)
 {
-
-    IOCLR0 = MOTOR_IN;
-
-    IOCLR0 = MOTOR_OUT;
-
+    IOCLR0 = MOTOR1;
 }
